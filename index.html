@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Produto Técnico - Agente de Consulta Processual</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@300;400;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Open Sans', sans-serif; color: #3c4043; background-color: #ffffff; }
+        .navbar { background-color: rgba(10,31,68,0.97); backdrop-filter: blur(8px); position: fixed; top: 0; width: 100%; z-index: 1000; border-bottom: 1px solid rgba(255,255,255,0.1); }
+        .nav-link { color: #ffffff; font-size: 14px; font-weight: 400; padding: 15px 10px; transition: color 0.2s; border-bottom: 2px solid transparent; display: inline-block; }
+        .nav-link:hover { color: #4285f4; border-bottom-color: #4285f4; }
+        .hero { background: linear-gradient(rgba(10,31,68,0.85),rgba(10,31,68,0.85)), url('https://www.transparenttextures.com/patterns/carbon-fibre.png'), linear-gradient(135deg,#0a1f44 0%,#1e3a8a 100%); background-size: cover; background-position: center; min-height: 480px; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; color: white; padding: 100px 24px 60px; position: relative; overflow: hidden; }
+        .hero::after { content: ""; position: absolute; top: 0; left: 0; right: 0; bottom: 0; background-image: url("data:image/svg+xml,%3Csvg width='80' height='80' viewBox='0 0 80 80' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M40 0l40 20v40L40 80 0 60V20L40 0zm0 4.6L4.6 22.3v35.4L40 75.4l35.4-17.7V22.3L40 4.6z' fill='%23ffffff' fill-opacity='0.05' fill-rule='evenodd'/%3E%3C/svg%3E"); pointer-events: none; }
+        .hero h1 { font-size: clamp(26px,5vw,50px); font-weight: 300; margin-bottom: 10px; }
+        .hero h1 span { font-weight: 700; font-style: italic; }
+        .hero p { font-size: 17px; font-weight: 300; max-width: 700px; opacity: 0.85; }
+        .hero-badges { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; margin-top: 24px; }
+        .hero-badge { background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.25); border-radius: 100px; padding: 6px 16px; font-size: 12px; font-family: 'JetBrains Mono',monospace; letter-spacing: 0.06em; color: rgba(255,255,255,0.8); }
+        .section-padding { padding: 64px 20px; }
+        .bg-light { background-color: #f8f9fa; }
+        .container-custom { max-width: 1000px; margin: 0 auto; }
+        .section-title { font-size: 32px; font-weight: 300; color: #1a73e8; margin-bottom: 6px; }
+        .section-subtitle { font-size: 13px; color: #9aa0a6; margin-bottom: 28px; font-family: 'JetBrains Mono',monospace; letter-spacing: 0.08em; text-transform: uppercase; }
+        .content-text { font-size: 16px; line-height: 1.75; text-align: justify; margin-bottom: 18px; }
+        .feature-card { background: white; border-radius: 10px; padding: 24px; box-shadow: 0 1px 3px rgba(60,64,67,.2),0 4px 8px 3px rgba(60,64,67,.1); transition: transform 0.2s,box-shadow 0.2s; }
+        .feature-card:hover { transform: translateY(-4px); box-shadow: 0 4px 12px rgba(60,64,67,.2),0 8px 20px 3px rgba(60,64,67,.12); }
+        .styled-table { width: 100%; border-collapse: collapse; margin: 20px 0; font-size: .9em; box-shadow: 0 0 20px rgba(0,0,0,.08); border-radius: 8px; overflow: hidden; }
+        .styled-table thead tr { background-color: #1a73e8; color: #fff; text-align: left; }
+        .styled-table th,.styled-table td { padding: 13px 15px; }
+        .styled-table tbody tr { border-bottom: 1px solid #e8eaed; transition: background .15s; }
+        .styled-table tbody tr:hover { background-color: #e8f0fe; }
+        .styled-table tbody tr:nth-of-type(even) { background-color: #f8f9fa; }
+        code { background: #f1f3f4; padding: 2px 6px; border-radius: 4px; font-family: 'JetBrains Mono',monospace; font-size: .88em; color: #c0392b; }
+        .agent-card { background: white; border-radius: 10px; padding: 26px; box-shadow: 0 1px 3px rgba(60,64,67,.2),0 4px 8px 3px rgba(60,64,67,.1); margin-bottom: 20px; transition: transform 0.2s; }
+        .agent-card:hover { transform: translateY(-2px); }
+        .agent-card-header { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
+        .tool-list-item { display: flex; gap: 10px; align-items: flex-start; padding: 8px 0; border-bottom: 1px solid #f1f3f4; font-size: 13px; color: #5f6368; line-height: 1.55; }
+        .tool-list-item:last-child { border-bottom: none; }
+        .tool-name { font-family: 'JetBrains Mono',monospace; font-size: 11.5px; color: #1a73e8; font-weight: 600; flex-shrink: 0; min-width: 220px; }
+        .tool-badge { display: inline-block; font-size: 10px; padding: 2px 8px; border-radius: 100px; font-weight: 600; margin-left: 6px; vertical-align: middle; }
+        .badge-active { background: #e6f4ea; color: #137333; }
+        .badge-off { background: #f1f3f4; color: #9aa0a6; }
+        .badge-v2 { background: #e8d5fb; color: #6a0dad; }
+        .stat-card { background: white; border-radius: 10px; padding: 26px 20px; text-align: center; box-shadow: 0 1px 3px rgba(60,64,67,.2),0 4px 8px rgba(60,64,67,.1); transition: transform 0.2s; }
+        .stat-card:hover { transform: translateY(-4px); }
+        .stat-number { font-size: 46px; font-weight: 700; color: #1a73e8; line-height: 1; }
+        .stat-label { font-weight: 600; color: #3c4043; margin-top: 6px; }
+        .stat-desc { font-size: 12px; color: #9aa0a6; margin-top: 4px; }
+        .flow-steps { display: flex; flex-direction: column; gap: 0; }
+        .flow-step { display: flex; gap: 16px; align-items: flex-start; position: relative; }
+        .flow-step:not(:last-child)::after { content: ''; position: absolute; left: 19px; top: 44px; bottom: -12px; width: 2px; background: #e8eaed; }
+        .step-number { width: 40px; height: 40px; border-radius: 50%; background: #1a73e8; color: white; font-weight: 700; font-size: 14px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; margin-top: 2px; position: relative; z-index: 1; }
+        .step-content { padding-bottom: 28px; }
+        .step-title { font-weight: 600; font-size: 16px; color: #202124; margin-bottom: 4px; }
+        .step-desc { font-size: 13.5px; color: #5f6368; line-height: 1.65; }
+        .callout { padding: 14px 18px; border-radius: 8px; margin-bottom: 18px; display: flex; gap: 12px; align-items: flex-start; font-size: 14px; line-height: 1.6; }
+        .callout-blue { background: #e8f0fe; border-left: 4px solid #1a73e8; color: #174ea6; }
+        .callout-green { background: #e6f4ea; border-left: 4px solid #34a853; color: #137333; }
+        .callout-yellow { background: #fef7e0; border-left: 4px solid #f9ab00; color: #7a5100; }
+        .iframe-box { border-radius: 12px; overflow: hidden; border: 1px solid #e8eaed; box-shadow: 0 1px 3px rgba(60,64,67,.15); }
+        footer { background-color: #202124; color: white; padding: 48px 20px; text-align: center; font-size: 14px; }
+        .footer-logo { height: 50px; margin-bottom: 20px; }
+        html { scroll-behavior: smooth; }
+    </style>
+</head>
+<body>
+
+<nav class="navbar">
+    <div class="max-w-7xl mx-auto px-4 flex justify-between items-center h-16">
+        <div class="flex items-center space-x-2">
+            <img src="images/logo_uft.png" alt="UFT Logo" class="h-8">
+            <span class="text-white font-semibold text-lg hidden md:block">Produto Técnico</span>
+        </div>
+        <div class="hidden md:flex space-x-1">
+            <a href="#inicio" class="nav-link">Início</a>
+            <a href="#sobre" class="nav-link">Sobre</a>
+            <a href="#objetivos" class="nav-link">Objetivos</a>
+            <a href="#metodologia" class="nav-link">Metodologia</a>
+            <a href="#fluxo" class="nav-link">Fluxo Visual</a>
+            <a href="#resultados" class="nav-link">Resultados</a>
+            <a href="#referencias" class="nav-link">Referências</a>
+        </div>
+    </div>
+</nav>
+
+<section class="hero" id="inicio">
+    <h1>Consulta Processual Simplificada do <span>TJRO</span></h1>
+    <p>Agente de Inteligência Artificial Generativa para atendimento de consulta processual via Telegram, construído com LangGraph e arquitetura multi-agente.</p>
+    <div class="hero-badges">
+        <span class="hero-badge">🤖 Orquestrador de Agentes</span>
+        <span class="hero-badge">💬 Telegram</span>
+        <span class="hero-badge">🧠 Modelo de IA Generativa</span>
+        <span class="hero-badge">💾 Memória de Conversa</span>
+        <span class="hero-badge">📡 API CODEX TJRO</span>
+        <span class="hero-badge">🏛️ PPGGTD · UFT</span>
+    </div>
+</section>
+
+<!-- SOBRE -->
+<section class="section-padding" id="sobre">
+    <div class="container-custom">
+        <h2 class="section-title">Sobre o Projeto</h2>
+        <p class="section-subtitle">Contexto e Motivação</p>
+        <div class="content-text">
+            <p>O <strong>Agente de Consulta Processual Simplificada do TJRO</strong> foi proposto como trabalho final da disciplina de Gerenciamento de Projetos do <strong>Programa de Pós-Graduação Profissional em Governança e Transformação Digital</strong> da Universidade Federal do Tocantins (UFT). Esta produção técnica classifica-se como um serviço de atendimento simplificado inteligente voltado para a área jurídica, integrando tecnologias de ponta em Inteligência Artificial.</p>
+            <p>O sistema utiliza a biblioteca <strong>LangGraph</strong> para criar um fluxo de grafos com estado persistente (<em>Grafo de Estados</em>), onde está contida toda a lógica de atendimento do agente. A interface conversacional é o Telegram, permitindo interação fluida com cidadãos para localizar processos, consultar andamentos, identificar corretamente pessoas com nomes similares e obter informações processuais completas — tudo de forma automatizada, acessível e sem necessidade de conhecimento jurídico prévio.</p>
+        </div>
+        <div class="callout callout-blue">
+            <span style="font-size:20px;flex-shrink:0;">💡</span>
+            <span>A solução visa reduzir a carga operacional de tribunais, proporcionando acesso rápido e simplificado à informação jurídica pública. O agente opera <strong>exclusivamente com dados oficiais da API DO CODEX (Sistema Nacional, do CNJ)</strong>, eliminando o risco de alucinações do modelo de linguagem.</span>
+        </div>
+        <div class="callout callout-green">
+            <span style="font-size:20px;flex-shrink:0;">🏛️</span>
+            <span>O projeto está alinhado à agenda de transformação digital do Poder Judiciário e às metas de desjudicialização e acesso à justiça do <strong>Conselho Nacional de Justiça (CNJ)</strong>.</span>
+        </div>
+    </div>
+</section>
+
+<!-- OBJETIVOS -->
+<section class="section-padding bg-light" id="objetivos">
+    <div class="container-custom">
+        <h2 class="section-title">Objetivos</h2>
+        <p class="section-subtitle">O que o sistema se propõe a fazer</p>
+        <div class="grid md:grid-cols-2 gap-6">
+            <div class="feature-card">
+                <div class="text-blue-600 text-3xl mb-3">🤖</div>
+                <h3 class="font-bold text-xl mb-2">Conversação Fluída e Inteligente</h3>
+                <p class="text-gray-600 text-sm leading-relaxed">Implementar um fluxo de diálogo natural que guie o usuário desde a identificação pessoal até a consulta final, sem necessidade de conhecimento jurídico ou de saber o número do processo.</p>
+            </div>
+            <div class="feature-card">
+                <div class="text-blue-600 text-3xl mb-3">📊</div>
+                <h3 class="font-bold text-xl mb-2">Gestão de Estados com Persistência</h3>
+                <p class="text-gray-600 text-sm leading-relaxed">LangGraph com salvamento automático em SQLite para manter o contexto completo da conversa por <code>identificador de sessão</code> de usuário, permitindo interrupções e retomadas sem perda de informação.</p>
+            </div>
+            <div class="feature-card">
+                <div class="text-blue-600 text-3xl mb-3">🔌</div>
+                <h3 class="font-bold text-xl mb-2">Integração com APIs Judiciais Reais</h3>
+                <p class="text-gray-600 text-sm leading-relaxed">Conexão à base de dados <strong>CODEX do CNJ</strong> para recuperação de dados processuais em tempo real: partes, movimentos, documentos financeiros e métricas de agilidade comparadas às metas do CNJ.</p>
+            </div>
+            <div class="feature-card">
+                <div class="text-blue-600 text-3xl mb-3">🛡️</div>
+                <h3 class="font-bold text-xl mb-2">Validação de Dados</h3>
+                <p class="text-gray-600 text-sm leading-relaxed">O agente opera exclusivamente com dados das APIs oficiais, validados via Validação de Dados. Todas as informações apresentadas são reais e verificáveis — sem alucinações.</p>
+            </div>
+            <div class="feature-card">
+                <div class="text-blue-600 text-3xl mb-3">🧩</div>
+                <h3 class="font-bold text-xl mb-2">Arquitetura Multi-Agente Especializada</h3>
+                <p class="text-gray-600 text-sm leading-relaxed">Três especialistas independentes — Identificar Pessoa, Identificar Processo e Informações do Processo — cada um com ferramentas e prompts próprios, coordenados pelo gerenciador via ferramenta ferramenta de delegação.</p>
+            </div>
+            <div class="feature-card">
+                <div class="text-blue-600 text-3xl mb-3">💬</div>
+                <h3 class="font-bold text-xl mb-2">Feedback em Tempo Real via Telegram</h3>
+                <p class="text-gray-600 text-sm leading-relaxed">Notificações progressivas durante o processamento: <em>"🔍 Buscando informações da pessoa..."</em>, <em>"📋 Identificando processos..."</em>, <em>"📊 Buscando informações detalhadas..."</em> — tornando a experiência transparente.</p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- METODOLOGIA -->
+<section class="section-padding" id="metodologia">
+    <div class="container-custom">
+        <h2 class="section-title">Metodologia</h2>
+        <p class="section-subtitle">Pilha tecnológica e decisões de arquitetura</p>
+        <div class="content-text">
+            <p>A metodologia baseia-se no desenvolvimento ágil de software e na arquitetura de agentes baseados em grafos de estado <em>Grafo de Estados</em>. A solução foi dividida em camadas de responsabilidade única, onde cada componente tem uma função bem definida e opera de forma desacoplada:</p>
+        </div>
+        <div class="overflow-x-auto">
+            <table class="styled-table">
+                <thead><tr><th>Componente</th><th>Tecnologia</th><th>Função</th></tr></thead>
+                <tbody>
+                    <tr><td><strong>Orquestração</strong></td><td><code>LangGraph (Grafo de Estados)</code></td><td>Controle do fluxo de decisão, roteamento entre especialistas e persistência de estado via Banco de Dados Local.</td></tr>
+                    <tr><td><strong>Inteligência</strong></td><td><code>Modelo de IA Generativa (OpenAI - GPT OSS 20B - Gratuito)</code></td><td>Processamento de linguagem natural, compreensão da intenção e seleção dinâmica de ferramentas (seleção de ferramentas).</td></tr>
+                    <tr><td><strong>Dados</strong></td><td><code>Validação de Dados · APIs CODEX</code></td><td>Validação de esquemas de entrada/saída e interface tipada com os sistemas externos do TJRO.</td></tr>
+                    <tr><td><strong>Persistência</strong></td><td><code>SQLite (Banco de Dados Local)</code></td><td>Histórico completo de mensagens por <code>identificador de sessão</code>, permitindo retomada de sessões interrompidas.</td></tr>
+                    <tr><td><strong>Interface</strong></td><td><code>Telegram Bot API</code></td><td>Canal conversacional com o usuário. Suporta texto, áudio e comandos (/limpar). Informações de progresso em tempo real.</td></tr>
+                    <tr><td><strong>Comunicação Bot</strong></td><td><code>FastAPI Async - biblioteca de comunicação · execução assíncrona</code></td><td>Loop assíncrono com <code>verificação de novas mensagens</code> (monitoramento contínuo). Reconexão automática em falhas de rede.</td></tr>
+                </tbody>
+            </table>
+        </div>
+
+        <div class="mt-12">
+            <h3 class="text-2xl font-light text-blue-600 mb-2">Especialistas Especializados</h3>
+            <p class="section-subtitle">Arquitetura multi-agente com LangGraph</p>
+            <p class="content-text">O sistema é composto por um <strong>Agente Gerenciador</strong> central e três especialistas especializados. A comunicação ocorre via ferramenta de delegação (ferramenta de delegação), que encapsula a tarefa em linguagem natural e redireciona o fluxo para o nó do especialista correspondente.</p>
+
+            <div class="callout callout-yellow">
+                <span style="font-size:20px;flex-shrink:0;">⚠️</span>
+                <span><strong>Decisão de design importante:</strong> os especialistas terminam diretamente em <code>fim</code>, sem retornar ao gerenciador — isso evita re-escrita do conteúdo pelo modelo de linguagem principal. Um registro interno de transição é criado a cada troca de especialista, para que o sistema não perca o contexto da conversa.</span>
+            </div>
+
+            <!-- Agente Gerenciador -->
+            <div class="agent-card" style="border-left:4px solid #1a73e8;">
+                <div class="agent-card-header">
+                    <span style="font-size:30px;">🎯</span>
+                    <div>
+                        <h4 class="font-bold text-lg">Agente Gerenciador</h4>
+                        <p style="font-family:'JetBrains Mono',monospace;font-size:11px;color:#9aa0a6;">Agente Principal · Agente do Telegram</p>
+                    </div>
+                </div>
+                <p class="text-gray-600 text-sm leading-relaxed mb-3">Ponto de entrada do sistema. Recebe a mensagem do usuário, injeta o Prompt de Sistema na primeira interação do usuário e decide, via roteamento condicional, qual especialista deve ser acionado. Gerencia a sessão por <code>identificador de sessão (identificador vindo do Telegram)</code>. Antes de delegar, verifica se já possui o número CNJ e o grau/instância (PG/SG) e passa esses dados explicitamente na tarefa.</p>
+                <div style="background:#f8f9fa;padding:12px 16px;border-radius:8px;font-size:13px;color:#5f6368;">
+                    <strong>Responsabilidades:</strong> roteamento condicional, gestão de sessão, injeção de instrução de comportamento, callbacks de progresso, construção da task de delegação com parâmetros completos.
+                </div>
+            </div>
+
+            <!-- Especialista 1 -->
+            <div class="agent-card" style="border-left:4px solid #34a853;">
+                <div class="agent-card-header">
+                    <span style="font-size:30px;">🔍</span>
+                    <div>
+                        <h4 class="font-bold text-lg">Especialista 1 — Identificar Pessoa</h4>
+                        <p style="font-family:'JetBrains Mono',monospace;font-size:11px;color:#9aa0a6;">Busca e identifica a pessoa no sistema</p>
+                    </div>
+                </div>
+                <p class="text-gray-600 text-sm leading-relaxed mb-3">Localiza e resolve ambiguidades de identidade no sistema judicial. Quando há múltiplos registros para um mesmo nome, lista as opções com CPF mascarado, tipo de pessoa e instância (Primeiro ou Segundo Grau) e solicita confirmação.</p>
+                <div style="background:#f8f9fa;padding:12px 16px;border-radius:8px;">
+                    <strong style="font-size:13px;color:#3c4043;">Ferramentas:</strong>
+                    <div class="mt-2">
+                        <div class="tool-list-item">
+                            <span class="tool-name">Consultar Pessoa pelo Nome <span class="tool-badge badge-active">ATIVO</span></span>
+                            <span>Busca registros na base CODEX por nome completo ou parcial, retornando IDs, CPFs mascarados, tipo de pessoa e instância judicial.</span>
+                        </div>
+<!--                        <div class="tool-list-item">-->
+<!--                            <span class="tool-name">Consultar Pessoa pelo CPF <span class="tool-badge badge-off">DESATIVADO</span></span>-->
+<!--                            <span>Busca por CPF ou CNPJ. Comentado no código-fonte — disponível para reativação futura.</span>-->
+<!--                        </div>-->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Especialista 2 -->
+            <div class="agent-card" style="border-left:4px solid #f9ab00;">
+                <div class="agent-card-header">
+                    <span style="font-size:30px;">📋</span>
+                    <div>
+                        <h4 class="font-bold text-lg">Especialista 2 — Identificar Processo</h4>
+                        <p style="font-family:'JetBrains Mono',monospace;font-size:11px;color:#9aa0a6;">Lista todos os processos vinculados à pessoa</p>
+                    </div>
+                </div>
+                <p class="text-gray-600 text-sm leading-relaxed mb-3">Com a pessoa identificada, localiza todos os processos nos quais ela figura como parte. Apresenta a lista em menu numerado com número CNJ, classe processual, grau (PG/SG) e data de ajuizamento.</p>
+                <div style="background:#f8f9fa;padding:12px 16px;border-radius:8px;">
+                    <strong style="font-size:13px;color:#3c4043;">Ferramentas:</strong>
+                    <div class="mt-2">
+                        <div class="tool-list-item">
+                            <span class="tool-name">Consultar Processos da Pessoa <span class="tool-badge badge-active">ATIVO</span></span>
+                            <span>Recupera todos os processos vinculados a um ou mais IDs de pessoas, retornando número CNJ, classe, assunto, instância e situação processual.</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Especialista 3 -->
+            <div class="agent-card" style="border-left:4px solid #9c27b0;">
+                <div class="agent-card-header">
+                    <span style="font-size:30px;">📊</span>
+                    <div>
+                        <h4 class="font-bold text-lg">Especialista 3 — Informações do Processo</h4>
+                        <p style="font-family:'JetBrains Mono',monospace;font-size:11px;color:#9aa0a6;">Apresenta informações detalhadas do processo</p>
+                    </div>
+                </div>
+                <p class="text-gray-600 text-sm leading-relaxed mb-3">O especialista mais completo do sistema. Aciona múltiplas ferramentas para montar uma visão 360° do processo. Sempre apresenta um menu de navegação ao final da resposta para facilitar a continuidade da consulta.</p>
+                <div style="background:#f8f9fa;padding:12px 16px;border-radius:8px;">
+                    <strong style="font-size:13px;color:#3c4043;">Ferramentas:</strong>
+                    <div class="mt-2">
+                        <div class="tool-list-item"><span class="tool-name">Consultar Pendências do Processo</span><span>Pendências e tarefas em aberto: intimações, prazos, diligências e obrigações das partes.</span></div>
+                        <div class="tool-list-item"><span class="tool-name">Consultar Partes do Processo</span><span>Elenco completo de partes: autor, réu, advogados constituídos, representantes e demais intervenientes.</span></div>
+                        <div class="tool-list-item"><span class="tool-name">Consultar Movimentações do Processo <span></span></span><span>Histórico cronológico de movimentações: despachos, decisões, julgamentos e publicações.</span></div>
+                        <div class="tool-list-item"><span class="tool-name">Consultar Agilidade do Processo</span><span>Métricas de desempenho: tempo de tramitação, comparativo com meta CNJ, posição na fila e data provável de conclusão.</span></div>
+                        <div class="tool-list-item"><span class="tool-name">Consultar Financeiro do Processo</span><span>Painel financeiro: custas processuais, depósitos judiciais, pagamentos realizados e saldo devedor.</span></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Fluxo de atendimento -->
+        <div class="mt-14">
+            <h3 class="text-2xl font-light text-blue-600 mb-2">Fluxo de Atendimento</h3>
+            <p class="section-subtitle">Passo a passo da experiência do usuário</p>
+            <div class="flow-steps">
+                <div class="flow-step">
+                    <div class="step-number">1</div>
+                    <div class="step-content">
+                        <div class="step-title">Usuário inicia conversa no Telegram</div>
+                        <div class="step-desc">O bot recebe a mensagem via monitoramento contínuo assíncrono (biblioteca de comunicação + execução assíncrona). O <code>identificador de sessão</code> do chat é usado como chave de sessão. Na primeira interação, o Prompt do Sistema do Agente Gerenciador é injetado na conversa.</div>
+                    </div>
+                </div>
+                <div class="flow-step">
+                    <div class="step-number">2</div>
+                    <div class="step-content">
+                        <div class="step-title">Agente Gerenciador analisa a intenção</div>
+                        <div class="step-desc">O modelo de linguagem interpreta a mensagem (texto ou áudio transcrito) e decide se responde diretamente (saudações, dúvidas gerais) ou delega via <code>delegação de tarefa ao especialista</code>.</div>
+                    </div>
+                </div>
+                <div class="flow-step">
+                    <div class="step-number">3</div>
+                    <div class="step-content">
+                        <div class="step-title">Especialista Identificar Pessoa é acionado</div>
+                        <div class="step-desc">Notificação <em>"🔍 Buscando informações da pessoa..."</em> é enviada. O especialista busca na API CODEX. Se houver homônimos, lista as opções para o usuário escolher o registro correto.</div>
+                    </div>
+                </div>
+                <div class="flow-step">
+                    <div class="step-number">4</div>
+                    <div class="step-content">
+                        <div class="step-title">Especialista Identificar Processo lista os casos</div>
+                        <div class="step-desc">Com o ID da pessoa confirmado (<em>"📋 Identificando processos..."</em>), o especialista retorna menu numerado com todos os processos vinculados: número CNJ, classe, grau (PG/SG).</div>
+                    </div>
+                </div>
+                <div class="flow-step">
+                    <div class="step-number">5</div>
+                    <div class="step-content">
+                        <div class="step-title">Usuário escolhe o processo e a consulta desejada</div>
+                        <div class="step-desc">O gerenciador apresenta o menu de 5 opções: História, Dever de Casa, Elenco, Painel Financeiro ou Termômetro de Agilidade.</div>
+                    </div>
+                </div>
+                <div class="flow-step">
+                    <div class="step-number">6</div>
+                    <div class="step-content">
+                        <div class="step-title">Especialista Informações entrega a resposta</div>
+                        <div class="step-desc">O gerenciador passa número CNJ e grau (PG/SG) explicitamente na task. O especialista aciona a ferramenta (<em>"📊 Buscando informações detalhadas..."</em>), traduz o resultado para linguagem simples e apresenta o menu para o próximo passo.</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- FLUXO VISUAL -->
+<section class="section-padding bg-light" id="fluxo">
+    <div class="container-custom">
+        <h2 class="section-title">Arquitetura Visual do Fluxo</h2>
+        <p class="section-subtitle">Diagrama interativo do grafo de agentes</p>
+        <p class="content-text" style="max-width:700px;">O diagrama abaixo representa o fluxo completo do sistema em LangGraph, com todos os nós, o roteamento condicional e as ferramentas de cada especialista. <strong>Clique no Agente Gerenciador</strong> para ver os detalhes técnicos de implementação.</p>
+        <div class="iframe-box">
+            <iframe src="fluxo_agente_v2.html" style="width:100%;height:720px;border:none;"></iframe>
+        </div>
+    </div>
+</section>
+
+<!-- RESULTADOS -->
+<section class="section-padding" id="resultados">
+    <div class="container-custom">
+        <h2 class="section-title">Resultados</h2>
+        <p class="section-subtitle">Protótipo funcional — testes controlados</p>
+        <div class="content-text">
+            <p>O protótipo funcional demonstrou alta eficácia na resolução de consultas ambíguas e no fornecimento de informações processuais detalhadas em linguagem acessível. Testes controlados com interações reais via Telegram apresentaram os seguintes resultados:</p>
+        </div>
+        <div class="grid md:grid-cols-4 gap-5 mt-6 mb-10">
+            <div class="stat-card"><div class="stat-number">3</div><div class="stat-label">Especialistas</div><div class="stat-desc">especializados e coordenados</div></div>
+            <div class="stat-card"><div class="stat-number">5</div><div class="stat-label">Ferramentas</div><div class="stat-desc">integradas à API CODEX TJRO</div></div>
+            <div class="stat-card"><div class="stat-number">∞</div><div class="stat-label">Sessões</div><div class="stat-desc">simultâneas por identificador de sessão</div></div>
+            <div class="stat-card"><div class="stat-number">2</div><div class="stat-label">Instâncias</div><div class="stat-desc">PG (1º Grau) e SG (2º Grau)</div></div>
+        </div>
+        <div class="content-text">
+            <p>Durante os testes, o agente demonstrou capacidade de:</p>
+            <ul class="list-disc ml-6 mt-4 space-y-2 text-gray-700" style="font-size:15px;line-height:1.7;">
+                <li>Identificar pessoas e buscar processos pelo nome via <code>Consultar Pessoa pelo Nome</code>, retornando CPFs mascarados e dados de identificação.</li>
+                <li>Resolver homônimos corretamente, solicitando confirmação antes de prosseguir quando nomes comuns (ex: "João Silva") retornavam múltiplos registros.</li>
+                <li>Listar todos os processos vinculados à pessoa usando <code>Consultar Processos da Pessoa</code>, com número CNJ, classe e situação atual em menu numerado.</li>
+                <li>Apresentar andamentos processuais de forma cronológica via <code>Consultar Movimentações do Processo</code>.</li>
+                <li>Informar pendências e prazos em aberto via <code>Consultar Pendências do Processo</code>, alertando sobre intimações e diligências.</li>
+                <li>Exibir todas as partes do processo — autor, réu e advogados — por meio do <code>Consultar Partes do Processo</code>.</li>
+                <li>Apresentar métricas de agilidade com <code>Consultar Agilidade do Processo</code>, comparando o processo às metas do CNJ.</li>
+                <li>Consultar a situação financeira com <code>Consultar Financeiro do Processo</code>, detalhando custas, depósitos e saldo devedor.</li>
+                <li>Manter a sessão ativa após interrupções, graças à persistência por <code>Banco de Dados Local</code>.</li>
+                <li>Enviar notificações de progresso em tempo real durante cada etapa do processamento.</li>
+            </ul>
+        </div>
+        <div class="mt-10">
+            <div class="bg-white p-4 rounded-xl shadow border border-gray-200">
+                <div class="bg-blue-600 text-white p-2 rounded-t -m-4 mb-4 text-center font-bold text-sm">Vídeo demonstrativo — utilização real do Agente</div>
+                <video controls class="w-full rounded-lg">
+                    <source src="video/utilizacao.mp4" type="video/mp4">
+                    Seu navegador não suporta a reprodução de vídeo.
+                </video>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- REFERÊNCIAS -->
+<section class="section-padding bg-light" id="referencias">
+    <div class="container-custom">
+        <h2 class="section-title">Referências</h2>
+        <p class="section-subtitle">Fontes e documentação</p>
+        <div class="space-y-4 text-sm text-gray-600" style="line-height:1.8;">
+            <p>[1] LANGCHAIN-AI. <strong>LangGraph Documentation</strong>. Disponível em: <a href="https://langchain-ai.github.io/langgraph/" target="_blank" class="text-blue-600 hover:underline">https://langchain-ai.github.io/langgraph/</a></p>
+            <p>[2] OPENAI. <strong>Presenting Modelo de IA Generativa</strong>. 2025. Disponível em: <a href="https://openai.com/pt-BR/index/introducing-gpt-oss/" target="_blank" class="text-blue-600 hover:underline">https://openai.com/pt-BR/index/introducing-gpt-oss/</a></p>
+            <p>[3] UFT. <strong>Programa de Pós-Graduação Profissional em Governança e Transformação Digital</strong>. Palmas, TO.</p>
+            <p>[4] CONSELHO NACIONAL DE JUSTIÇA. <strong>Metas Nacionais do Poder Judiciário</strong>. Brasília, DF. Disponível em: <a href="https://www.cnj.jus.br/gestao-e-planejamento/metas/" target="_blank" class="text-blue-600 hover:underline">https://www.cnj.jus.br/gestao-e-planejamento/metas/</a></p>
+            <p>[5] TRIBUNAL DE JUSTIÇA DO ESTADO DE RONDÔNIA. <strong>API CODEX — Sistema de Consulta Processual</strong>. Porto Velho, RO.</p>
+        </div>
+    </div>
+</section>
+
+<footer>
+    <img src="images/logo_uft.png" alt="UFT Logo" class="footer-logo mx-auto">
+    <p>© 2026 Agente de Consulta Processual Simplificada do TJRO — Universidade Federal do Tocantins</p>
+    <p class="mt-2 opacity-50">Desenvolvido como Produto Técnico para a disciplina de Gerenciamento de Projetos · PPGGTD · UFT</p>
+</footer>
+
+</body>
+</html>

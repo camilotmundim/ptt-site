@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Arquitetura do Agente — Consulta Processual Simplificada TJRO</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;600;700&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --navy: #0a1628; --navy2: #0f2040;
+    --blue: #1a6fff; --blue-light: #3d8bff;
+    --cyan: #00d4ff; --green: #00e5a0;
+    --yellow: #ffd166; --purple: #b06eff;
+    --red: #ff6b6b;
+    --glass: rgba(255,255,255,0.04);
+    --border: rgba(255,255,255,0.08);
+  }
+  body { background: var(--navy); font-family: 'Syne', sans-serif; color: #fff; min-height: 100vh; overflow-x: hidden; position: relative; }
+  body::before {
+    content: ''; position: fixed; inset: 0;
+    background-image: linear-gradient(rgba(26,111,255,0.06) 1px, transparent 1px), linear-gradient(90deg, rgba(26,111,255,0.06) 1px, transparent 1px);
+    background-size: 40px 40px; pointer-events: none; z-index: 0;
+  }
+  .orb { position: fixed; border-radius: 50%; filter: blur(120px); pointer-events: none; z-index: 0; opacity: 0.25; animation: drift 12s ease-in-out infinite alternate; }
+  .orb1 { width: 600px; height: 600px; background: #1a6fff; top: -200px; left: -100px; }
+  .orb2 { width: 400px; height: 400px; background: #00d4ff; bottom: -100px; right: -50px; animation-delay: -4s; }
+  .orb3 { width: 300px; height: 300px; background: #b06eff; top: 40%; left: 40%; animation-delay: -8s; }
+  @keyframes drift { from { transform: translate(0,0) scale(1); } to { transform: translate(30px,20px) scale(1.05); } }
+  @keyframes fadeDown { from { opacity:0; transform:translateY(-20px); } to { opacity:1; transform:translateY(0); } }
+  @keyframes fadeUp { from { opacity:0; transform:translateY(20px); } to { opacity:1; transform:translateY(0); } }
+  @keyframes pulseGlow { 0%,100% { box-shadow: 0 0 0 0 rgba(0,229,160,0.4); } 50% { box-shadow: 0 0 0 8px rgba(0,229,160,0); } }
+
+  .wrapper { position: relative; z-index: 1; padding: 48px 24px 64px; max-width: 1100px; margin: 0 auto; }
+
+  .header { text-align: center; margin-bottom: 56px; animation: fadeDown 0.8s ease both; }
+  .header .badge {
+    display: inline-block; background: rgba(26,111,255,0.15); border: 1px solid rgba(26,111,255,0.4);
+    color: var(--cyan); font-family: 'JetBrains Mono', monospace; font-size: 11px;
+    letter-spacing: 0.15em; text-transform: uppercase; padding: 6px 16px; border-radius: 100px; margin-bottom: 20px;
+  }
+  .header h1 {
+    font-size: clamp(28px, 5vw, 48px); font-weight: 800; letter-spacing: -0.02em; line-height: 1.1;
+    background: linear-gradient(135deg, #fff 30%, var(--cyan) 100%);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+  }
+  .header p { margin-top: 12px; color: rgba(255,255,255,0.45); font-size: 15px; font-family: 'JetBrains Mono', monospace; font-weight: 300; }
+
+  .flow { display: flex; flex-direction: column; align-items: center; gap: 0; }
+
+  .node { border-radius: 16px; padding: 20px 28px; position: relative; animation: fadeUp 0.6s ease both; transition: transform 0.2s, box-shadow 0.2s; }
+  .node:hover { transform: translateY(-3px); }
+
+  .arrow { display: flex; flex-direction: column; align-items: center; gap: 0; position: relative; }
+  .arrow-line { width: 2px; height: 32px; background: linear-gradient(to bottom, rgba(255,255,255,0.15), rgba(255,255,255,0.4)); }
+  .arrow-head { width: 0; height: 0; border-left: 6px solid transparent; border-right: 6px solid transparent; border-top: 9px solid rgba(255,255,255,0.4); }
+  .arrow-label { position: absolute; right: calc(50% + 10px); top: 50%; transform: translateY(-50%); font-family: 'JetBrains Mono', monospace; font-size: 10px; color: rgba(255,255,255,0.35); white-space: nowrap; letter-spacing: 0.05em; }
+
+  /* START */
+  .node-start { background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.15); width: 280px; text-align: center; animation-delay: 0.1s; }
+  .node-start .label { font-family: 'JetBrains Mono', monospace; font-size: 12px; letter-spacing: 0.1em; color: rgba(255,255,255,0.5); }
+  .node-start .icon { font-size: 24px; margin-bottom: 6px; display: block; }
+  .input-row { display: flex; gap: 8px; margin-top: 10px; justify-content: center; flex-wrap: wrap; }
+  .input-pill { display: flex; align-items: center; gap: 5px; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12); border-radius: 100px; padding: 3px 9px; font-family: 'JetBrains Mono', monospace; font-size: 9px; color: rgba(255,255,255,0.45); }
+
+  /* MAIN */
+  .node-main {
+    background: linear-gradient(135deg, rgba(26,111,255,0.2), rgba(0,212,255,0.1));
+    border: 1.5px solid rgba(26,111,255,0.5);
+    box-shadow: 0 0 40px rgba(26,111,255,0.2), inset 0 1px 0 rgba(255,255,255,0.1);
+    width: 100%; max-width: 580px; animation-delay: 0.2s; cursor: pointer;
+  }
+  .node-main:hover { box-shadow: 0 0 60px rgba(26,111,255,0.35), inset 0 1px 0 rgba(255,255,255,0.1); }
+  .main-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 16px; }
+  .main-chip {
+    background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); border-radius: 10px;
+    padding: 10px 14px; font-family: 'JetBrains Mono', monospace; font-size: 10.5px; color: rgba(255,255,255,0.6);
+    display: flex; align-items: center; gap: 8px; transition: background 0.2s;
+  }
+  .main-chip:hover { background: rgba(26,111,255,0.15); color: #fff; }
+  .chip-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--cyan); flex-shrink: 0; }
+
+  .detail-panel { max-height: 0; overflow: hidden; transition: max-height 0.4s ease, opacity 0.3s; opacity: 0; }
+  .detail-panel.open { max-height: 400px; opacity: 1; }
+  .detail-inner { margin-top: 14px; padding-top: 14px; border-top: 1px solid rgba(255,255,255,0.08); }
+  .detail-row { display: flex; gap: 8px; align-items: flex-start; margin-bottom: 8px; font-family: 'JetBrains Mono', monospace; font-size: 10px; color: rgba(255,255,255,0.5); line-height: 1.5; }
+  .detail-key { color: var(--cyan); flex-shrink: 0; min-width: 160px; }
+  .expand-hint { display: flex; align-items: center; gap: 6px; margin-top: 12px; font-family: 'JetBrains Mono', monospace; font-size: 9px; color: rgba(255,255,255,0.25); letter-spacing: 0.1em; justify-content: center; text-transform: uppercase; cursor: pointer; transition: color 0.2s; user-select: none; }
+  .expand-hint:hover { color: rgba(255,255,255,0.5); }
+  .expand-arrow { transition: transform 0.3s; display: inline-block; }
+  .expand-arrow.rotated { transform: rotate(180deg); }
+  .flow-state { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; justify-content: center; }
+  .state-pill { background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.1); border-radius: 6px; padding: 4px 10px; font-family: 'JetBrains Mono', monospace; font-size: 9px; color: rgba(255,255,255,0.4); letter-spacing: 0.06em; }
+  .state-pill.active { border-color: rgba(0,212,255,0.4); color: var(--cyan); background: rgba(0,212,255,0.07); }
+
+  /* ROUTER */
+  .router-section { display: flex; flex-direction: column; align-items: center; animation: fadeUp 0.6s 0.38s ease both; opacity: 0; animation-fill-mode: forwards; }
+  .router-label { font-family: 'JetBrains Mono', monospace; font-size: 9.5px; color: rgba(255,209,102,0.5); letter-spacing: 0.1em; text-transform: uppercase; margin-bottom: 6px; }
+  .routing-diamond { width: 60px; height: 60px; background: rgba(255,209,102,0.08); border: 1.5px solid rgba(255,209,102,0.4); border-radius: 8px; transform: rotate(45deg); display: flex; align-items: center; justify-content: center; transition: box-shadow 0.3s; }
+  .routing-diamond:hover { box-shadow: 0 0 40px rgba(255,209,102,0.3); }
+  .routing-diamond-inner { transform: rotate(-45deg); font-family: 'JetBrains Mono', monospace; font-size: 9px; color: var(--yellow); text-align: center; line-height: 1.3; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; }
+
+  /* SUBAGENTS */
+  .subagents-row { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; width: 100%; max-width: 900px; position: relative; padding-top: 32px; animation: fadeUp 0.6s 0.5s ease both; opacity: 0; animation-fill-mode: forwards; }
+  .sub-col { display: flex; flex-direction: column; align-items: center; }
+  .node-sub { width: 100%; border-radius: 14px; padding: 18px 16px; position: relative; transition: transform 0.2s, box-shadow 0.2s; }
+  .node-sub:hover { transform: translateY(-4px); }
+  .node-sub.green  { background: rgba(0,229,160,0.08); border: 1.5px solid rgba(0,229,160,0.35); box-shadow: 0 0 30px rgba(0,229,160,0.08); }
+  .node-sub.yellow { background: rgba(255,209,102,0.08); border: 1.5px solid rgba(255,209,102,0.35); box-shadow: 0 0 30px rgba(255,209,102,0.08); }
+  .node-sub.purple { background: rgba(176,110,255,0.08); border: 1.5px solid rgba(176,110,255,0.35); box-shadow: 0 0 30px rgba(176,110,255,0.08); }
+  .node-sub:hover.green  { box-shadow: 0 0 50px rgba(0,229,160,0.25); }
+  .node-sub:hover.yellow { box-shadow: 0 0 50px rgba(255,209,102,0.25); }
+  .node-sub:hover.purple { box-shadow: 0 0 50px rgba(176,110,255,0.25); }
+
+  .tools-list { margin-top: 14px; display: flex; flex-direction: column; gap: 6px; }
+  .tool-pill { display: flex; align-items: center; gap: 8px; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.08); border-radius: 8px; padding: 7px 10px; font-family: 'JetBrains Mono', monospace; font-size: 10.5px; color: rgba(255,255,255,0.65); transition: background 0.2s, color 0.2s; }
+  .tool-pill:hover { background: rgba(255,255,255,0.1); color: #fff; }
+  .tool-dot { width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0; }
+  .tool-disabled { opacity: 0.3; }
+  .tool-tag { margin-left: auto; font-size: 8.5px; padding: 2px 6px; border-radius: 4px; letter-spacing: 0.06em; text-transform: uppercase; font-weight: 600; }
+  .green .tool-dot  { background: var(--green); }
+  .yellow .tool-dot { background: var(--yellow); }
+  .purple .tool-dot { background: var(--purple); }
+
+  .node-header { display: flex; align-items: center; gap: 10px; }
+  .node-icon { font-size: 22px; line-height: 1; }
+  .node-title { font-size: 13px; font-weight: 700; letter-spacing: 0.01em; }
+  .node-sub-label { font-family: 'JetBrains Mono', monospace; font-size: 9.5px; letter-spacing: 0.08em; margin-top: 3px; opacity: 0.45; text-transform: uppercase; }
+
+  .sub-llm-badge { position: absolute; top: -10px; right: 12px; font-family: 'JetBrains Mono', monospace; font-size: 8.5px; font-weight: 600; letter-spacing: 0.08em; padding: 3px 10px; border-radius: 100px; }
+  .green .sub-llm-badge  { background: rgba(0,229,160,0.2); color: var(--green); border: 1px solid rgba(0,229,160,0.4); }
+  .yellow .sub-llm-badge { background: rgba(255,209,102,0.2); color: var(--yellow); border: 1px solid rgba(255,209,102,0.4); }
+  .purple .sub-llm-badge { background: rgba(176,110,255,0.2); color: var(--purple); border: 1px solid rgba(176,110,255,0.4); }
+
+  .behavior-box { margin-top: 12px; padding: 8px 10px; border-radius: 8px; }
+  .behavior-box .beh-label { font-family: 'JetBrains Mono', monospace; font-size: 9.5px; margin-bottom: 4px; letter-spacing: 0.05em; text-transform: uppercase; }
+  .behavior-box p { font-size: 11px; color: rgba(255,255,255,0.5); line-height: 1.55; }
+
+  .llm-badge { position: absolute; top: -12px; right: 20px; background: linear-gradient(90deg, var(--blue), var(--cyan)); border-radius: 100px; padding: 4px 14px; font-family: 'JetBrains Mono', monospace; font-size: 10px; font-weight: 700; letter-spacing: 0.08em; color: #fff; box-shadow: 0 2px 12px rgba(26,111,255,0.4); }
+  .sqlite-badge { position: absolute; top: -12px; left: 20px; background: linear-gradient(90deg, #2d6a4f, #40916c); border-radius: 100px; padding: 4px 14px; font-family: 'JetBrains Mono', monospace; font-size: 10px; font-weight: 700; letter-spacing: 0.08em; color: #fff; box-shadow: 0 2px 12px rgba(0,100,60,0.4); }
+
+  .loop-indicator { margin-top: 10px; display: flex; align-items: center; gap: 6px; }
+  .loop-dot { width: 5px; height: 5px; border-radius: 50%; animation: pulseGlow 2s infinite; }
+  .loop-text { font-family: 'JetBrains Mono', monospace; font-size: 9px; letter-spacing: 0.06em; }
+  .green .loop-dot { background: var(--green); box-shadow: 0 0 0 0 rgba(0,229,160,0.4); }
+  .yellow .loop-dot { background: var(--yellow); }
+  .purple .loop-dot { background: var(--purple); }
+  .green .loop-text { color: rgba(0,229,160,0.5); }
+  .yellow .loop-text { color: rgba(255,209,102,0.5); }
+  .purple .loop-text { color: rgba(176,110,255,0.5); }
+
+  /* END */
+  .end-row { display: flex; align-items: center; justify-content: center; padding-top: 32px; position: relative; width: 100%; animation: fadeUp 0.6s 0.7s ease both; opacity: 0; animation-fill-mode: forwards; }
+  .node-end { background: linear-gradient(135deg, rgba(0,229,160,0.15), rgba(26,111,255,0.1)); border: 1.5px solid rgba(0,229,160,0.4); box-shadow: 0 0 40px rgba(0,229,160,0.15); width: 200px; text-align: center; border-radius: 100px; padding: 14px 24px; animation: pulseGlow 2.5s ease-in-out infinite; }
+  .node-end .label { font-family: 'JetBrains Mono', monospace; font-size: 13px; color: var(--green); font-weight: 600; letter-spacing: 0.1em; }
+
+  /* Legend */
+  .legend { display: flex; flex-wrap: wrap; gap: 20px; justify-content: center; margin-top: 48px; padding: 20px; background: var(--glass); border: 1px solid var(--border); border-radius: 14px; animation: fadeUp 0.6s 0.9s ease both; opacity: 0; animation-fill-mode: forwards; }
+  .legend-item { display: flex; align-items: center; gap: 8px; font-size: 12px; color: rgba(255,255,255,0.5); }
+  .legend-dot { width: 10px; height: 10px; border-radius: 50%; }
+
+  /* Notes */
+  .notes-section { margin-top: 32px; display: grid; grid-template-columns: 1fr 1fr; gap: 16px; animation: fadeUp 0.6s 1s ease both; opacity: 0; animation-fill-mode: forwards; }
+  .note-card { background: var(--glass); border: 1px solid var(--border); border-radius: 14px; padding: 20px; }
+  .note-card h4 { font-family: 'JetBrains Mono', monospace; font-size: 10px; letter-spacing: 0.15em; text-transform: uppercase; color: rgba(255,255,255,0.35); margin-bottom: 12px; }
+  .note-item { display: flex; gap: 10px; align-items: flex-start; margin-bottom: 10px; font-size: 11.5px; color: rgba(255,255,255,0.55); line-height: 1.55; }
+  .note-icon { flex-shrink: 0; font-size: 14px; margin-top: 1px; }
+
+  @media (max-width: 700px) {
+    .subagents-row { grid-template-columns: 1fr; }
+    .node-main { width: 100%; }
+    .main-grid { grid-template-columns: 1fr; }
+    .notes-section { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<div class="orb orb1"></div>
+<div class="orb orb2"></div>
+<div class="orb orb3"></div>
+
+<div class="wrapper">
+  <div class="header">
+    <div class="badge">arquitetura do sistema · langgraph · multiagentes</div>
+    <h1>Fluxo do Agente de Consulta Processual Simplificada</h1>
+    <p>TJRO · Sistema de múltiplos agentes de IA · Clique no Agente Gerenciador para ver detalhes</p>
+  </div>
+
+  <div class="flow">
+
+    <!-- START -->
+    <div class="node node-start" style="animation-delay:0.1s;">
+      <span class="icon">💬</span>
+      <div class="label">Entrada do Usuário (Telegram)</div>
+      <div class="input-row">
+        <div class="input-pill">✏️ texto</div>
+        <div class="input-pill">🎙️ áudio → texto</div>
+        <div class="input-pill">🔁 /limpar</div>
+      </div>
+    </div>
+
+    <div class="arrow" style="animation: fadeUp 0.4s 0.15s ease both; opacity:0; animation-fill-mode:forwards;">
+      <div class="arrow-line"></div>
+      <div class="arrow-head"></div>
+      <span class="arrow-label">sessão individual por usuário</span>
+    </div>
+
+    <!-- MAIN AGENT -->
+    <div class="node node-main" id="mainNode" onclick="toggleMainDetail()" style="animation-delay:0.2s;">
+      <div class="sqlite-badge">Memória da Conversa</div>
+      <div class="llm-badge">IA Generativa</div>
+      <div class="node-header">
+        <span class="node-icon">🎯</span>
+        <div>
+          <div class="node-title">Agente Gerenciador</div>
+          <div class="node-sub-label">Coordenador Central do Atendimento</div>
+        </div>
+      </div>
+      <div class="main-grid">
+        <div class="main-chip"><span class="chip-dot"></span>Lê as instruções de comportamento</div>
+        <div class="main-chip"><span class="chip-dot"></span>Decide qual especialista acionar</div>
+        <div class="main-chip"><span class="chip-dot"></span>Delega tarefas aos subagentes</div>
+        <div class="main-chip"><span class="chip-dot"></span>Avisa o usuário do progresso</div>
+        <div class="main-chip"><span class="chip-dot"></span>Mantém sessão separada por usuário</div>
+        <div class="main-chip"><span class="chip-dot"></span>Salva o histórico da conversa</div>
+      </div>
+      <div class="detail-panel" id="mainDetail">
+        <div class="detail-inner">
+          <div class="detail-row"><span class="detail-key">Início da conversa:</span><span>Verifica se o agente já recebeu as instruções iniciais; carrega uma única vez por sessão de usuário.</span></div>
+          <div class="detail-row"><span class="detail-key">Decisão de rota:</span><span>Analisa a intenção do usuário e escolhe qual especialista (subagente) deve responder à solicitação.</span></div>
+          <div class="detail-row"><span class="detail-key">Passagem de contexto:</span><span>Antes de acionar o especialista, registra internamente a transição para manter o histórico da conversa consistente.</span></div>
+          <div class="detail-row"><span class="detail-key">Notificações:</span><span>"🔍 Buscando...", "📋 Identificando...", "📊 Carregando..." — o usuário vê o progresso em tempo real no Telegram.</span></div>
+          <div class="detail-row"><span class="detail-key">Resposta final:</span><span>Cada especialista responde diretamente ao usuário e encerra sua etapa, sem passar novamente pelo gerenciador.</span></div>
+        </div>
+      </div>
+      <div class="expand-hint" onclick="toggleMainDetail(); event.stopPropagation()">
+        <span>ver como funciona por dentro</span>
+        <span class="expand-arrow" id="mainArrow">▼</span>
+      </div>
+      <div class="flow-state">
+        <div class="state-pill active">Memória: lista de mensagens</div>
+        <div class="state-pill active">Acumula o histórico automaticamente</div>
+        <div class="state-pill">Sessão isolada por usuário</div>
+      </div>
+    </div>
+
+    <!-- ROUTER -->
+    <div class="router-section">
+      <div class="arrow-line" style="height:20px; background: linear-gradient(to bottom, rgba(255,255,255,0.2), rgba(255,209,102,0.5));"></div>
+      <div class="router-label">decisão: qual especialista acionar?</div>
+      <div class="routing-diamond"><div class="routing-diamond-inner">Decisão<br/>de rota</div></div>
+      <div style="font-family:'JetBrains Mono',monospace; font-size:9px; color:rgba(255,209,102,0.4); letter-spacing:0.1em; margin-top:6px; text-transform:uppercase;">intenção do usuário → especialista correto</div>
+    </div>
+
+    <!-- SPREAD BAR -->
+    <div style="width:100%; max-width:900px; position:relative; height:32px; animation: fadeUp 0.5s 0.45s ease both; opacity:0; animation-fill-mode:forwards;">
+      <div style="position:absolute; top:0; left:16.66%; right:16.66%; height:2px; background:linear-gradient(to right, transparent, rgba(255,255,255,0.2) 10%, rgba(255,255,255,0.2) 90%, transparent);"></div>
+      <div style="position:absolute; top:2px; left:16.66%; width:2px; height:30px; background:linear-gradient(to bottom, rgba(255,255,255,0.2), rgba(0,229,160,0.6)); transform:translateX(-1px);"></div>
+      <div style="position:absolute; top:2px; left:50%; width:2px; height:30px; background:linear-gradient(to bottom, rgba(255,255,255,0.2), rgba(255,209,102,0.6)); transform:translateX(-1px);"></div>
+      <div style="position:absolute; top:2px; right:16.66%; width:2px; height:30px; background:linear-gradient(to bottom, rgba(255,255,255,0.2), rgba(176,110,255,0.6)); transform:translateX(1px);"></div>
+    </div>
+
+    <!-- SUBAGENTS ROW -->
+    <div class="subagents-row" style="max-width:900px;">
+
+      <!-- Identificar Pessoa -->
+      <div class="sub-col">
+        <div class="node-sub green">
+          <div class="sub-llm-badge">IA Generativa</div>
+          <div class="node-header">
+            <span class="node-icon">🔍</span>
+            <div>
+              <div class="node-title" style="color:var(--green)">Identificar Pessoa</div>
+              <div class="node-sub-label">Especialista em cadastro de pessoas</div>
+            </div>
+          </div>
+          <div class="tools-list">
+            <div class="tool-pill">
+              <span class="tool-dot"></span>Buscar pessoa pelo nome
+              <span class="tool-tag" style="background:rgba(0,229,160,0.15); color:var(--green);">ATIVO</span>
+            </div>
+<!--            <div class="tool-pill tool-disabled">-->
+<!--              <span class="tool-dot"></span>Buscar por documento (CPF)-->
+<!--              <span class="tool-tag" style="background:rgba(255,255,255,0.05); color:rgba(255,255,255,0.25);">INATIVO</span>-->
+<!--            </div>-->
+          </div>
+          <div class="behavior-box" style="background:rgba(0,229,160,0.06); border:1px solid rgba(0,229,160,0.15);">
+            <div class="beh-label" style="color:rgba(0,229,160,0.6);">Como funciona</div>
+            <p>Quando há nomes repetidos no sistema, lista as opções com CPF parcial e instância (1º ou 2º Grau) para o usuário confirmar quem é.</p>
+          </div>
+          <div class="loop-indicator">
+            <div class="loop-dot"></div>
+            <span class="loop-text">Consulta → Resultado → Responde</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Identificar Processo -->
+      <div class="sub-col">
+        <div class="node-sub yellow">
+          <div class="sub-llm-badge">IA Generativa</div>
+          <div class="node-header">
+            <span class="node-icon">📋</span>
+            <div>
+              <div class="node-title" style="color:var(--yellow)">Identificar Processo</div>
+              <div class="node-sub-label">Especialista em localizar processos</div>
+            </div>
+          </div>
+          <div class="tools-list">
+            <div class="tool-pill">
+              <span class="tool-dot"></span>Buscar processos vinculados à pessoa
+              <span class="tool-tag" style="background:rgba(255,209,102,0.15); color:var(--yellow);">ATIVO</span>
+            </div>
+          </div>
+          <div class="behavior-box" style="background:rgba(255,209,102,0.06); border:1px solid rgba(255,209,102,0.15);">
+            <div class="beh-label" style="color:rgba(255,209,102,0.6);">Como funciona</div>
+            <p>Recebe o cadastro da pessoa identificada e lista todos os processos em que ela é parte, com número, tipo e instância (1º ou 2º Grau).</p>
+          </div>
+          <div class="loop-indicator">
+            <div class="loop-dot"></div>
+            <span class="loop-text">Consulta → Resultado → Responde</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Informações do Processo -->
+      <div class="sub-col">
+        <div class="node-sub purple">
+          <div class="sub-llm-badge">IA Generativa</div>
+          <div class="node-header">
+            <span class="node-icon">📊</span>
+            <div>
+              <div class="node-title" style="color:var(--purple)">Informações do Processo</div>
+              <div class="node-sub-label">Especialista em detalhes do processo</div>
+            </div>
+          </div>
+          <div class="tools-list">
+            <div class="tool-pill"><span class="tool-dot"></span>Pendências e próximos passos</div>
+            <div class="tool-pill"><span class="tool-dot"></span>Partes envolvidas no processo</div>
+            <div class="tool-pill"><span class="tool-dot"></span>Histórico de movimentações</div>
+            <div class="tool-pill"><span class="tool-dot"></span>Prazo e posição na fila</div>
+            <div class="tool-pill"><span class="tool-dot"></span>Custas e situação financeira</div>
+          </div>
+          <div class="behavior-box" style="background:rgba(176,110,255,0.06); border:1px solid rgba(176,110,255,0.15);">
+            <div class="beh-label" style="color:rgba(176,110,255,0.6);">Como funciona</div>
+            <p>Apresenta uma visão completa do processo. Ao final de cada resposta, exibe um menu para o usuário escolher o que deseja ver em seguida.</p>
+          </div>
+          <div class="loop-indicator">
+            <div class="loop-dot"></div>
+            <span class="loop-text">Consulta → Resultado → Responde</span>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- CONVERGING ARROWS -->
+    <div style="width:100%; max-width:900px; position:relative; height:32px; animation: fadeUp 0.5s 0.65s ease both; opacity:0; animation-fill-mode:forwards;">
+      <div style="position:absolute; bottom:2px; left:16.66%; right:16.66%; height:2px; background:linear-gradient(to right, transparent, rgba(255,255,255,0.15) 10%, rgba(255,255,255,0.15) 90%, transparent);"></div>
+      <div style="position:absolute; bottom:2px; left:16.66%; width:2px; height:30px; background:linear-gradient(to bottom, rgba(0,229,160,0.5), rgba(255,255,255,0.15)); transform:translateX(-1px);"></div>
+      <div style="position:absolute; bottom:2px; left:50%; width:2px; height:30px; background:linear-gradient(to bottom, rgba(255,209,102,0.5), rgba(255,255,255,0.15)); transform:translateX(-1px);"></div>
+      <div style="position:absolute; bottom:2px; right:16.66%; width:2px; height:30px; background:linear-gradient(to bottom, rgba(176,110,255,0.5), rgba(255,255,255,0.15)); transform:translateX(1px);"></div>
+    </div>
+
+    <!-- END -->
+    <div class="end-row">
+      <div style="display:flex; flex-direction:column; align-items:center;">
+        <div class="node-end"><div class="label">✓ &nbsp;FIM</div></div>
+        <div style="margin-top:10px; font-family:'JetBrains Mono',monospace; font-size:10px; color:rgba(255,255,255,0.25); letter-spacing:0.1em;">Resposta entregue via Telegram</div>
+      </div>
+    </div>
+
+  </div><!-- /flow -->
+
+  <!-- Legend -->
+  <div class="legend">
+    <div class="legend-item"><div class="legend-dot" style="background:var(--blue)"></div>Agente Gerenciador (coordenador)</div>
+    <div class="legend-item"><div class="legend-dot" style="background:var(--yellow)"></div>Decisão de qual especialista acionar</div>
+    <div class="legend-item"><div class="legend-dot" style="background:var(--green)"></div>Especialista: Identificar Pessoa</div>
+    <div class="legend-item"><div class="legend-dot" style="background:var(--yellow)"></div>Especialista: Identificar Processo</div>
+    <div class="legend-item"><div class="legend-dot" style="background:var(--purple)"></div>Especialista: Informações do Processo</div>
+    <div class="legend-item"><div class="legend-dot" style="background:var(--cyan)"></div>Recursos do sistema (IA, memória da conversa)</div>
+<!--    <div class="legend-item"><div class="legend-dot" style="background:rgba(255,255,255,0.2); border: 1px dashed rgba(255,255,255,0.3);"></div>Recurso desativado</div>-->
+  </div>
+
+  <div class="notes-section">
+    <div class="note-card">
+      <h4>⚙️ Como o Sistema Foi Construído</h4>
+      <div class="note-item"><span class="note-icon">🔀</span><span>Cada especialista responde diretamente ao usuário e encerra sua etapa — isso evita que a IA reescreva a resposta desnecessariamente.</span></div>
+      <div class="note-item"><span class="note-icon">🛡️</span><span>Antes de acionar cada especialista, o sistema registra internamente a transição para não perder o fio da conversa.</span></div>
+      <div class="note-item"><span class="note-icon">💾</span><span>As instruções de comportamento são carregadas uma única vez por sessão de usuário, evitando repetições.</span></div>
+      <div class="note-item"><span class="note-icon">🖼️</span><span>O Agente Orquestrador sabe delegar as tarefas para os subagentes. Cada Agente tem o seu prompt específico e especializado.</span></div>
+    </div>
+    <div class="note-card">
+      <h4>📡 Instâncias do TJRO</h4>
+      <div class="note-item"><span class="note-icon">1️⃣</span><span><strong style="color:var(--cyan)">1º Grau (PG)</strong> — Onde os processos começam. É a primeira instância de julgamento.</span></div>
+      <div class="note-item"><span class="note-icon">2️⃣</span><span><strong style="color:var(--cyan)">2º Grau (SG)</strong> — Instância de revisão/recurso. Analisa decisões do 1º Grau.</span></div>
+      <div class="note-item"><span class="note-icon">⚠️</span><span>O sistema sempre identifica em qual instância o processo está antes de buscar as informações.</span></div>
+      <div class="note-item"><span class="note-icon">🔢</span><span>Cada processo tem um número único no padrão nacional (CNJ), ex: 7001234-55.2023.8.22.0001.</span></div>
+    </div>
+  </div>
+
+</div><!-- /wrapper -->
+
+<script>
+  function toggleMainDetail() {
+    const panel = document.getElementById('mainDetail');
+    const arrow = document.getElementById('mainArrow');
+    panel.classList.toggle('open');
+    arrow.classList.toggle('rotated');
+  }
+</script>
+</body>
+</html>
